@@ -3,7 +3,7 @@
 Aggiornato: 14 novembre 2026
 
 Versione verificata: `0.1.2-alpha`
-Dispositivo: Samsung SM-S942B, Android 17, seriale `R3GL603F40X`
+Dispositivo: [marca_e_nome_dispositivo], Android 17, seriale [seriale_telefono]
 
 ## Automatizzati JVM
 
@@ -36,8 +36,8 @@ La nuova prova anti-seed è compilata ma attende una nuova esecuzione fisica: il
 - Google Drive API abilitata;
 - client OAuth Android limitato a pacchetto `it.miaterapia.family` e SHA-1 della build debug;
 - unico ambito dichiarato: `https://www.googleapis.com/auth/drive.file` (non sensibile);
-- account di prova: `matteo.lagioia@gmail.com`;
-- consenso eseguito sul Samsung SM-S942B;
+- account di prova: [email_account_di_prova];
+- consenso eseguito sul [marca_e_nome_dispositivo];
 - creazione albero `MiaTerapia/v1/patients/{patientId}/events` e upload `.enc` riusciti;
 - conferma mostrata dall'app: `Collegato. Scrittura cifrata riuscita`;
 - nessun crash `AndroidRuntime` durante la prova.
