@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import it.miaterapia.family.data.PatientType
 import it.miaterapia.family.data.StockUnit
-import it.miaterapia.family.data.LegacyDemoCleanupResult
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import it.miaterapia.family.settings.DeviceSettings
@@ -23,11 +22,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val messages = _messages.asSharedFlow()
     init {
-        runAction {
-            if (repository.initializeLocalData() == LegacyDemoCleanupResult.PRESERVED) {
-                _messages.emit("Alcuni dati precedenti sono stati conservati per proteggere terapie e storico.")
-            }
-        }
+        runAction { repository.initializeLocalData() }
     }
     fun confirm(id: String) { viewModelScope.launch { if (repository.confirmDose(id)) AlarmScheduler(getApplication()).cancel(id) } }
     fun addPatient(alias: String, type: PatientType) = runAction { repository.addPatient(alias, type) }

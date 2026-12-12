@@ -25,4 +25,8 @@ I confini principali:
 
 ## Inizializzazione e archiviazione
 
-L'avvio non crea dati dimostrativi. `initializeLocalData()` esegue la bonifica conservativa del campione legacy e poi recupera la pulizia dei promemoria dei farmaci archiviati, anche quando la bonifica conserva dati dubbi. Archiviazione e conferma usano transazioni Room; allarmi e notifiche vengono puliti con identificativi completi e controlli di collisione per i codici precedenti. Lo schema resta alla versione 2.
+Una nuova installazione parte vuota. In un database esistente, l'inizializzazione conserva profili, farmaci, piani, fasi, dosi, movimenti di scorta ed eventi. Conserva anche i frammenti orfani. Gli identificativi e i metadati storici non permettono di accertarne la provenienza.
+
+All'avvio, `initializeLocalData()` richiama `cleanupArchivedReminders()`. Nella transazione Room il repository seleziona le occorrenze associate a un farmaco archiviato e ne ripulisce i promemoria. L'operazione e' ripetibile e protegge le altre dosi dalle collisioni dei codici precedenti. L'avvio conserva le assegnazioni delle sveglie e i promemoria associati ai farmaci attivi. Possono rimanere vecchi record, allarmi o notifiche privi di riferimenti verificabili.
+
+Archiviazione e conferma continuano a usare transazioni Room. Lo schema resta alla versione 2.

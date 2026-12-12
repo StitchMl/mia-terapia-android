@@ -45,46 +45,6 @@ interface TherapyDao {
     @Query("SELECT COUNT(*) FROM stock_movements WHERE causeOccurrenceId = :occurrenceId AND type = :type") suspend fun movementCount(occurrenceId: String, type: MovementType): Int
     @Query("UPDATE refill_requests SET status = :status, fulfilledAtEpochMillis = :fulfilledAt WHERE id = :id") suspend fun updateRequestStatus(id: String, status: RequestStatus, fulfilledAt: Long?)
 
-    @Query("SELECT * FROM patients WHERE id = 'patient-demo'") suspend fun legacyDemoPatient(): PatientEntity?
-    @Query("SELECT * FROM stock_movements WHERE medicationId = 'med-demo' OR id = 'stock-demo'") suspend fun legacyDemoMovements(): List<StockMovementEntity>
-    @Query("SELECT * FROM dose_events WHERE occurrenceId = 'dose-demo'") suspend fun legacyDemoEvents(): List<DoseEventEntity>
-    @Query("SELECT * FROM treatment_plans WHERE medicationId = 'med-demo' OR id = 'plan-demo'") suspend fun legacyDemoPlans(): List<TreatmentPlanEntity>
-    @Query("SELECT * FROM schedule_phases WHERE id = 'phase-demo' OR planId = 'plan-demo' OR planId IN (SELECT id FROM treatment_plans WHERE medicationId = 'med-demo')") suspend fun legacyDemoPhases(): List<SchedulePhaseEntity>
-    @Query("""SELECT
-        (SELECT COUNT(*) FROM medications WHERE patientId = 'patient-demo' AND id != 'med-demo') +
-        (SELECT COUNT(*) FROM dose_occurrences WHERE (patientId = 'patient-demo' OR medicationId = 'med-demo') AND id != 'dose-demo') +
-        (SELECT COUNT(*) FROM treatment_plans WHERE patientId = 'patient-demo' AND id != 'plan-demo') +
-        (SELECT COUNT(*) FROM refill_requests WHERE patientId = 'patient-demo' OR INSTR(',' || medicationIdsCsv || ',', ',med-demo,') > 0) +
-        (SELECT COUNT(*) FROM care_grants WHERE patientId = 'patient-demo')
-    """) suspend fun legacyDemoOtherReferenceCount(): Int
-
-    @Query("DELETE FROM stock_movements WHERE id = 'stock-demo'") suspend fun deleteLegacyDemoMovements()
-    @Query("DELETE FROM schedule_phases WHERE id = 'phase-demo'") suspend fun deleteLegacyDemoPhase()
-    @Query("DELETE FROM treatment_plans WHERE id = 'plan-demo'") suspend fun deleteLegacyDemoPlan()
-    @Query("DELETE FROM dose_occurrences WHERE id = 'dose-demo'") suspend fun deleteLegacyDemoDose()
-    @Query("DELETE FROM medications WHERE id = 'med-demo'") suspend fun deleteLegacyDemoMedication()
-    @Query("DELETE FROM patients WHERE id = 'patient-demo'") suspend fun deleteLegacyDemoPatient()
-
-    @Transaction
-    suspend fun deleteLegacyDemoData(): LegacyDemoCleanupResult {
-        // La verifica e le cancellazioni condividono la transazione: una conferma
-        // concorrente non puo' trasformare un campione inutilizzato in storico perso.
-        val result = LegacyDemoData(
-            patient = legacyDemoPatient(), medication = medication("med-demo"), dose = dose("dose-demo"),
-            movements = legacyDemoMovements(), events = legacyDemoEvents(), plans = legacyDemoPlans(),
-            phases = legacyDemoPhases(), otherReferenceCount = legacyDemoOtherReferenceCount()
-        ).cleanupDecision()
-        if (result != LegacyDemoCleanupResult.REMOVED) return result
-        // Nessun evento viene cancellato: anche un solo evento impedisce la bonifica.
-        deleteLegacyDemoPhase()
-        deleteLegacyDemoPlan()
-        deleteLegacyDemoMovements()
-        deleteLegacyDemoDose()
-        deleteLegacyDemoMedication()
-        deleteLegacyDemoPatient()
-        return result
-    }
-
     @Transaction
     suspend fun archiveMedication(id: String, at: Long): List<String> {
         if (medication(id) == null) return emptyList()

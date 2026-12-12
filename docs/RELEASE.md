@@ -1,10 +1,15 @@
 # Rilascio
 
+## DOC-02.LEGACY (in revisione)
+
+- L'aggiornamento conserva anche il campione dimostrativo completo e i piani e le fasi orfani. Una nuova installazione continua a partire vuota.
+- L'avvio mantiene le assegnazioni delle sveglie e recupera la pulizia dei promemoria dei farmaci archiviati. Possono rimanere record o promemoria precedenti di provenienza incerta.
+
 ## 0.1.2-alpha
 
 - Rimossi tutti i seed e i testi dimostrativi dalle build pubblicate.
 - Le nuove installazioni partono senza profili o dati sanitari.
-- L'aggiornamento rimuove il campione legacy soltanto se i dati corrispondono a quelli originali e non mostrano utilizzi o riferimenti aggiuntivi. Riconosce anche `plan-demo` e `phase-demo`; storico e casi dubbi vengono conservati.
+- Prima di DOC-02.LEGACY, la bonifica poteva rimuovere il campione originale inutilizzato. Riconosceva anche `plan-demo` e `phase-demo` e conservava lo storico e i casi dubbi.
 - Aggiunta una prova strumentale che impedisce la ricomparsa dei dati demo.
 - Aggiunti KDoc e commenti sulle invarianti di dominio, sicurezza, sync e allarmi.
 

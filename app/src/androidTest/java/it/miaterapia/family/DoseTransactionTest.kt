@@ -1,5 +1,6 @@
 package it.miaterapia.family
 
+import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,13 +33,12 @@ class DoseTransactionTest {
         assertEquals(DoseStatus.UNCONFIRMED, dao.dose(dose.id)?.status)
     }
 
-    @Test fun publishedBuildRemovesLegacyDemoRows() = runBlocking {
+    @Test fun initializationPreservesLegacyRowsWithoutPlans() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<MiaTerapiaApplication>()
         val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         try {
             val dao = db.therapyDao()
-            // Il solo ID non autorizza la cancellazione: riprodurre il campione originale.
-            val patient = PatientEntity("patient-demo", "Matteo", PatientType.HUMAN)
+            val patient = PatientEntity("patient-demo", "PAZIENTE_DEMO_01", PatientType.HUMAN)
             val medication = MedicationEntity("med-demo", patient.id, "Farmaco dimostrativo", "Compressa", "10 mg")
             val scheduledAt = LocalDate.now().atTime(LocalTime.of(20, 0)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val dose = DoseOccurrenceEntity("dose-demo", patient.id, medication.id, scheduledAt, doseAmount = "1", doseUnit = StockUnit.TABLET)
@@ -47,11 +47,20 @@ class DoseTransactionTest {
             dao.insertDoses(listOf(dose))
             dao.insertMovement(StockMovementEntity("stock-demo", medication.id, null, "30", StockUnit.TABLET, MovementType.INITIAL))
 
-            assertEquals(LegacyDemoCleanupResult.REMOVED, dao.deleteLegacyDemoData())
-
-            assertEquals(0, dao.patientCount(patient.id))
-            assertEquals(0, dao.medicationCount(medication.id))
-            assertNull(dao.dose(dose.id))
+            val before = db.therapyRows()
+            val preferences = app.getSharedPreferences("snooze", Context.MODE_PRIVATE)
+            val previousDelay = if (preferences.contains(dose.id)) preferences.getInt(dose.id, 0) else null
+            try {
+                preferences.edit().putInt(dose.id, 15).commit()
+                TherapyRepository(app, db).initializeLocalData()
+                assertEquals(15, preferences.getInt(dose.id, 0))
+            } finally {
+                val editor = preferences.edit()
+                if (previousDelay == null) editor.remove(dose.id) else editor.putInt(dose.id, previousDelay)
+                editor.commit()
+            }
+            assertEquals(before, db.therapyRows())
+            assertEquals(dose, dao.dose(dose.id))
         } finally {
             db.close()
         }

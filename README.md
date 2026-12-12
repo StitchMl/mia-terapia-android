@@ -6,7 +6,7 @@ Applicazione Android per terapie familiari: profili persona/animale, promemoria,
 
 Alpha pubblica `0.1.2`. Le build distribuite partono vuote e non contengono profili, farmaci, dosi o scorte dimostrative. Il client OAuth Android debug e' configurato per `it.miaterapia.family`. L'app chiede solo `drive.file` e carica payload AES-256-GCM `.enc`.
 
-In aggiornamento la bonifica riconosce il solo campione originale inutilizzato; dati modificati, storico e riferimenti aggiuntivi vengono conservati. Nessun seed viene ricreato.
+Con DOC-02.LEGACY, chi aggiorna da una vecchia installazione dimostrativa ritrova i profili, le terapie, le scorte e lo storico esistenti. L'avvio mantiene le assegnazioni delle sveglie e recupera la pulizia dei promemoria dei farmaci archiviati.
 
 L'APK alpha e' destinato a prove controllate. Non sostituisce indicazioni mediche e non va usato come unica fonte per terapie urgenti.
 

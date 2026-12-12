@@ -35,7 +35,7 @@ class LegacyDatabaseUpgradeTest {
         try {
             SQLiteDatabase.openOrCreateDatabase(path, null).use { legacy ->
                 legacySchemaVersionOne.forEach(legacy::execSQL)
-                legacy.execSQL("INSERT INTO patients VALUES ('patient-demo','Matteo','HUMAN',1)")
+                legacy.execSQL("INSERT INTO patients VALUES ('patient-demo','PAZIENTE_DEMO_01','HUMAN',1)")
                 legacy.execSQL("INSERT INTO medications VALUES ('med-demo','patient-demo','Farmaco dimostrativo','Compressa','10 mg',1)")
                 legacy.execSQL("INSERT INTO dose_occurrences VALUES ('dose-demo','patient-demo','med-demo',?,?,'1','TABLET','TAKEN',1234)", arrayOf(at, at))
                 legacy.execSQL("INSERT INTO stock_movements VALUES ('stock-demo','med-demo',NULL,'30','TABLET','INITIAL',10)")
@@ -49,10 +49,18 @@ class LegacyDatabaseUpgradeTest {
                 val expected = DoseOccurrenceEntity("dose-demo", "patient-demo", "med-demo", at,
                     doseAmount = "1", doseUnit = StockUnit.TABLET, status = DoseStatus.TAKEN, confirmedAtEpochMillis = 1234)
                 assertEquals(expected, dao.dose("dose-demo"))
+                assertEquals(listOf(PatientEntity("patient-demo", "PAZIENTE_DEMO_01", PatientType.HUMAN)),
+                    dao.patients().first())
+                assertEquals(MedicationEntity("med-demo", "patient-demo", "Farmaco dimostrativo", "Compressa", "10 mg"),
+                    dao.medication("med-demo"))
                 val before = dao.stockMovements().first()
-                assertEquals(2, before.size)
-                assertEquals(LegacyDemoCleanupResult.PRESERVED,
-                    TherapyRepository(context, migrated, noNotifications).initializeLocalData())
+                assertEquals(listOf(
+                    StockMovementEntity("take-demo", "med-demo", "dose-demo", "-1", StockUnit.TABLET, MovementType.TAKE, 20L),
+                    StockMovementEntity("stock-demo", "med-demo", null, "30", StockUnit.TABLET, MovementType.INITIAL, 10L)
+                ), before)
+                val beforeRows = migrated.therapyRows()
+                repeat(2) { TherapyRepository(context, migrated, noNotifications).initializeLocalData() }
+                assertEquals(beforeRows, migrated.therapyRows())
                 assertEquals(expected, dao.dose("dose-demo"))
                 assertEquals(before, dao.stockMovements().first())
                 assertEquals(2, migrated.openHelper.readableDatabase.version)
@@ -65,14 +73,14 @@ class LegacyDatabaseUpgradeTest {
         }
     }
 
-    @Test fun existingVersionTwoFileCleansTechnicalPlansAndKeepsRealHistoryOnReopen() = runBlocking {
+    @Test fun existingVersionTwoFilePreservesCompleteSampleAndOtherHistoryAcrossReopens() = runBlocking {
         val name = "upgrade-v2-${UUID.randomUUID()}.db"
         val at = LocalDate.now().atTime(LocalTime.of(20, 0)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         try {
             val previousBuild = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
-            try {
+            val expectedRows = try {
                 val dao = previousBuild.therapyDao()
-                dao.insertPatient(PatientEntity("patient-demo", "Matteo", PatientType.HUMAN))
+                dao.insertPatient(PatientEntity("patient-demo", "PAZIENTE_DEMO_01", PatientType.HUMAN))
                 dao.insertMedication(MedicationEntity("med-demo", "patient-demo", "Farmaco dimostrativo", "Compressa", "10 mg"))
                 dao.insertDose(DoseOccurrenceEntity("dose-demo", "patient-demo", "med-demo", at, doseAmount = "1", doseUnit = StockUnit.TABLET))
                 dao.insertMovement(StockMovementEntity("stock-demo", "med-demo", null, "30", StockUnit.TABLET, MovementType.INITIAL))
@@ -82,26 +90,20 @@ class LegacyDatabaseUpgradeTest {
                 dao.insertMedication(MedicationEntity("real-med", "real-patient", "Farmaco personale", "Compressa", null))
                 dao.insertDose(DoseOccurrenceEntity("real-dose", "real-patient", "real-med", at, doseAmount = "1", doseUnit = StockUnit.TABLET))
                 assertTrue(dao.confirmDose("real-dose", 1234L))
+                previousBuild.therapyRows()
             } finally {
                 previousBuild.close()
             }
 
-            val upgraded = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
-            try {
-                val dao = upgraded.therapyDao()
-                val beforeDose = dao.dose("real-dose")
-                val beforeMovements = dao.stockMovements().first().filter { it.medicationId == "real-med" }
-                assertEquals(LegacyDemoCleanupResult.REMOVED,
-                    TherapyRepository(context, upgraded, noNotifications).initializeLocalData())
-                assertEquals(0, dao.patientCount("patient-demo"))
-                assertEquals(0, dao.medicationCount("med-demo"))
-                assertTrue(dao.legacyDemoPlans().isEmpty())
-                assertTrue(dao.legacyDemoPhases().isEmpty())
-                assertEquals(beforeDose, dao.dose("real-dose"))
-                assertEquals(beforeMovements, dao.stockMovements().first())
-                assertEquals(2, upgraded.openHelper.readableDatabase.version)
-            } finally {
-                upgraded.close()
+            repeat(2) {
+                val reopened = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
+                try {
+                    TherapyRepository(context, reopened, noNotifications).initializeLocalData()
+                    assertEquals(expectedRows, reopened.therapyRows())
+                    assertEquals(2, reopened.openHelper.readableDatabase.version)
+                } finally {
+                    reopened.close()
+                }
             }
         } finally {
             context.deleteDatabase(name)

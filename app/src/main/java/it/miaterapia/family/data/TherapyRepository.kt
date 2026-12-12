@@ -26,27 +26,14 @@ class TherapyRepository(private val context: Context, private val db: AppDatabas
     private val dao = db.therapyDao()
     val snapshot = combine(dao.patients(), dao.medications(), dao.doses(), dao.stockMovements(), dao.refillRequests()) { p, m, d, s, r -> TherapySnapshot(p, m, d, s, r) }
 
-    suspend fun initializeLocalData(): LegacyDemoCleanupResult {
-        val demoCleanup = removeLegacyDemoData()
-        cleanupArchivedReminders()
-        return demoCleanup
-    }
+    // Gli identificativi storici non attestano la provenienza dei dati. All'avvio
+    // solo l'archiviazione del farmaco giustifica la pulizia dei suoi promemoria.
+    suspend fun initializeLocalData() = cleanupArchivedReminders()
 
     suspend fun cleanupArchivedReminders() = db.withTransaction {
         clearReminders(dao.archivedOccurrenceIds())
     }
 
-    /** Bonifica ripetibile del solo campione riconosciuto come mai utilizzato. */
-    suspend fun removeLegacyDemoData(): LegacyDemoCleanupResult = db.withTransaction {
-        val result = dao.deleteLegacyDemoData()
-        if (result != LegacyDemoCleanupResult.PRESERVED) {
-            // Eseguire anche senza righe demo: una precedente chiusura del processo
-            // potrebbe avere lasciato allarmi, azioni o notifiche in entrambi i formati.
-            clearReminders(listOf("dose-demo"))
-            DeviceSettings(context).setAlarmAssigned("patient-demo", false)
-        }
-        result
-    }
     suspend fun confirmDose(id: String) = dao.confirmDose(id, System.currentTimeMillis())
     suspend fun changeDoseStatus(id: String, status: DoseStatus) = dao.changeDoseStatus(id, status, System.currentTimeMillis())
     suspend fun addPatient(alias: String, type: PatientType) {

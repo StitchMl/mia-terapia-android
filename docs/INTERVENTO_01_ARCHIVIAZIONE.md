@@ -1,5 +1,11 @@
 # Intervento 01 - Integrazione main e archiviazione sicura
 
+> **Nota del 2026-12-11 (DOC-02.LEGACY).** Le sezioni seguenti documentano
+> l'intervento storico. Con la revisione locale DOC-02.LEGACY, l'avvio conserva
+> sia i profili dimostrativi sia i frammenti orfani. Gli ID e i metadati di
+> piano e fase non attestano la provenienza dei record. L'avvio recupera solo
+> la pulizia dei promemoria dei farmaci archiviati.
+
 Data: 2026-11-16. Branch: `fix/archiviazione-farmaci-allarmi`.
 
 ## Riferimenti e stato Git
@@ -8,7 +14,7 @@ Verificati prima dell'operazione: working tree pulito, nessuna operazione incomp
 
 Eseguito il merge autorizzato di origin/main nel branch corrente con `--no-commit --no-ff`. Il merge resta aperto in attesa del commit, con conflitti risolti e risoluzioni nell'indice. HEAD e branch restano quelli iniziali. Non sono stati eseguiti commit, rebase, reset, push o merge della PR in main.
 
-Sono integrate le modifiche di Matteo `fd97bfc` (rimozione demo) e `6bfddb9` (guide/commenti/versione), conservando le protezioni dell'intervento `b4da242`. Versione applicativa `0.1.2`, versionCode 3.
+Sono integrate le modifiche dei commit `fd97bfc` (rimozione demo) e `6bfddb9` (guide/commenti/versione), conservando le protezioni dell'intervento `b4da242`. Versione applicativa `0.1.2`, versionCode 3.
 
 ## Conflitti risolti
 
@@ -20,7 +26,7 @@ Sono integrate le modifiche di Matteo `fd97bfc` (rimozione demo) e `6bfddb9` (gu
 
 La nuova installazione resta vuota. Nessun codice di produzione inserisce automaticamente pazienti, farmaci, piani, dosi o scorte demo.
 
-Gli ID tecnici individuano soltanto candidati. Non costituiscono da soli una prova per cancellare dati. LegacyDemoData confronta il campione originale: profilo Matteo/HUMAN attivo; farmaco Farmaco dimostrativo/Compressa/10 mg attivo; dose 1 TABLET, PLANNED, mai confermata o rinviata, originariamente alle 20:00; eventuale movimento INITIAL di 30 TABLET con ID stock-demo; eventuali piano e fase tecnici con metadati originali.
+Gli ID tecnici individuano soltanto candidati. Non costituiscono da soli una prova per cancellare dati. LegacyDemoData confronta il campione originale: profilo HUMAN attivo con l'alias originale del campione; farmaco Farmaco dimostrativo/Compressa/10 mg attivo; dose 1 TABLET, PLANNED, mai confermata o rinviata, originariamente alle 20:00; eventuale movimento INITIAL di 30 TABLET con ID stock-demo; eventuali piano e fase tecnici con metadati originali.
 
 Qualsiasi evento, stato progredito, conferma, rifornimento o movimento diverso, personalizzazione, riferimento aggiuntivo, dato malformato o frammento incompleto comporta PRESERVED. Sono controllati anche farmaci reali sotto patient-demo, altre dosi/piani, richieste e grant; una richiesta di un altro paziente che cita med-demo impedisce la cancellazione. Tutto l'insieme viene conservato. L'avvio segnala all'utente che sono stati mantenuti dati precedenti per proteggere terapie e storico, senza rimuovere la sua assegnazione del profilo.
 
@@ -96,7 +102,7 @@ Le modifiche a sicurezza, sincronizzazione e PDF provengono da main. Non sono in
 - LegacyDatabaseUpgradeTest: 2 nuovi test Android su fixture v1 migrata dalla migrazione di produzione e riapertura di file v2 contenente demo tecnico e storico reale.
 - ReminderAndroidTest: aggiunti 2 test Android reali, uno per la protezione dei PendingIntent legacy in collisione e uno per cancellare insieme notifiche legacy e con tag. Conservati i 4 test precedenti.
 - MedicationArchiveTest: aggiornato il test del riavvio, che non deve piu' invocare un seed. Conservati i casi T01-T08, rollback, broadcast anticipati e richieste al bisogno obsolete.
-- DoseTransactionTest: conservata la prova anti-demo introdotta da Matteo, con campione originale verificabile e database in memoria per non rischiare dati preesistenti del dispositivo. Conservata doppia conferma/rettifica.
+- DoseTransactionTest: conservata la prova anti-demo del precedente intervento, con campione originale verificabile e database in memoria per non rischiare dati preesistenti del dispositivo. Conservata doppia conferma/rettifica.
 - Conservati ReminderEligibilityTest, ReminderIdentityTest e le altre prove valide di entrambe le versioni.
 
 Nessun requisito di test viene eliminato; il caso relativo al seed viene sostituito perche' quel comportamento e' stato rimosso dalla produzione. I test notifiche richiedono permesso e canale attivi e possono essere saltati se le notifiche sono disabilitate.

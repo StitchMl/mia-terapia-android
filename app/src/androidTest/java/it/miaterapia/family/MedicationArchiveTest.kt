@@ -270,7 +270,7 @@ class MedicationArchiveTest {
         // Effetti rimasti nel sistema dopo un'ipotetica interruzione del processo.
         delivery.alarms[dose.id] = dose.scheduledAtEpochMillis
         delivery.shown += dose.id
-        assertEquals(LegacyDemoCleanupResult.ABSENT, repository.initializeLocalData())
+        repository.initializeLocalData()
         assertEquals(false, dao.medication(med.id)?.active)
         assertTrue(dao.plansForMedication(med.id).all { !it.active })
         assertEquals(DoseStatus.CANCELLED, dao.dose(dose.id)?.status)
