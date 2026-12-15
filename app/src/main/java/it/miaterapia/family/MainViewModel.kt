@@ -21,7 +21,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val snapshot = repository.snapshot.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TherapySnapshot())
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val messages = _messages.asSharedFlow()
-    init { viewModelScope.launch { repository.removeLegacyDemoData() } }
+    init {
+        runAction { repository.initializeLocalData() }
+    }
     fun confirm(id: String) { viewModelScope.launch { if (repository.confirmDose(id)) AlarmScheduler(getApplication()).cancel(id) } }
     fun addPatient(alias: String, type: PatientType) = runAction { repository.addPatient(alias, type) }
     fun addMedication(patientId: String, name: String, form: String, strength: String?, amount: String, unit: StockUnit, times: List<String>) = runAction { repository.addMedication(patientId, name, form, strength, amount, unit, times.map(LocalTime::parse)) }
@@ -35,10 +37,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setAlarmAssignment(patientId: String, assigned: Boolean) {
         DeviceSettings(getApplication()).setAlarmAssigned(patientId, assigned)
         viewModelScope.launch {
-            val now = System.currentTimeMillis()
-            repository.upcomingDoses(now, now + 31L * 24 * 60 * 60_000).filter { it.patientId == patientId }.forEach {
-                if (assigned) AlarmScheduler(getApplication()).schedule(it.id, it.scheduledAtEpochMillis) else AlarmScheduler(getApplication()).cancel(it.id)
-            }
+            repository.restoreAlarms(patientId)
         }
     }
     private fun runAction(action: suspend () -> Unit) = viewModelScope.launch {
